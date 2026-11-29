@@ -1,0 +1,183 @@
+{
+  "packageBase": "dev.shipit.gradlebuildspeed",
+  "summary": "Three-module Compose app whose app module generates a BuildStamp.kt per variant. The broken flavor stamps it with the wall clock through a ValueSource. The fixed flavor uses versionName. Building each flavor twice with no edits shows the difference in real Gradle task outcomes. gradle.properties enables the configuration cache, build cache and parallel execution.",
+  "breakDescription": "Broken flavor: the stamp task's input is the current time, read through a ValueSource on every build. On a no-edit rebuild with the configuration cache reused, Gradle still ran 5 tasks (69 up-to-date): generateBrokenDebugBuildStamp, compileBrokenDebugKotlin, dexBuilderBrokenDebug, mergeProjectDexBrokenDebug and packageBrokenDebug. After clean, the stamp, Kotlin compile and dex tasks missed the build cache and executed. These outcomes were seen in real runs of this project. No timings are recorded.",
+  "fixDescription": "Fixed flavor: the stamp input is the variant's versionName, wired as a lazy task input on a @CacheableTask. A no-edit rebuild reported all 74 tasks up-to-date. After clean, generateFixedDebugBuildStamp, compileFixedDebugKotlin and dexBuilderFixedDebug came back FROM-CACHE. gradle.properties sets org.gradle.configuration-cache, org.gradle.caching and org.gradle.parallel to true. scripts/profile-builds.sh produces --profile reports for the before and after setups.",
+  "reproduces": true,
+  "flows": {
+    "cap-broken-stamp": {
+      "variant": "broken",
+      "description": "Broken flavor home screen in red. The BuildStamp.VALUE card shows an ISO timestamp from build time, with text explaining that the clock makes the generated file change on every build.",
+      "steps": [
+        {
+          "launch": true
+        },
+        {
+          "waitMs": 1500
+        },
+        {
+          "tapText": "Show build stamp"
+        },
+        {
+          "waitMs": 3000
+        }
+      ]
+    },
+    "cap-broken-reruns": {
+      "variant": "broken",
+      "description": "Broken flavor 'No-change rebuild' card: 5 executed, 69 up-to-date, followed by the five tasks that reran (stamp, Kotlin compile, dex builder, dex merge, package).",
+      "steps": [
+        {
+          "launch": true
+        },
+        {
+          "waitMs": 1500
+        },
+        {
+          "tapText": "Show what reruns"
+        },
+        {
+          "waitMs": 4000
+        }
+      ]
+    },
+    "cap-broken-after-clean": {
+      "variant": "broken",
+      "description": "Broken flavor after-clean card: the stamp, Kotlin compile and dex tasks executed because the changed stamp changed the cache key.",
+      "steps": [
+        {
+          "launch": true
+        },
+        {
+          "waitMs": 1500
+        },
+        {
+          "tapText": "Show after clean"
+        },
+        {
+          "waitMs": 4000
+        }
+      ]
+    },
+    "cap-fixed-stamp-and-reruns": {
+      "variant": "fixed",
+      "description": "Fixed flavor in green. First the stamp card shows v1.0 (from versionName). Then the reruns card shows 74 up-to-date and nothing executed.",
+      "steps": [
+        {
+          "launch": true
+        },
+        {
+          "waitMs": 1500
+        },
+        {
+          "tapText": "Show build stamp"
+        },
+        {
+          "waitMs": 3000
+        },
+        {
+          "tapText": "Show what reruns"
+        },
+        {
+          "waitMs": 4000
+        }
+      ]
+    },
+    "cap-fixed-after-clean": {
+      "variant": "fixed",
+      "description": "Fixed flavor after-clean card: generateFixedDebugBuildStamp, compileFixedDebugKotlin and dexBuilderFixedDebug all FROM-CACHE.",
+      "steps": [
+        {
+          "launch": true
+        },
+        {
+          "waitMs": 1500
+        },
+        {
+          "tapText": "Show after clean"
+        },
+        {
+          "waitMs": 4000
+        }
+      ]
+    },
+    "cap-fixed-checklist": {
+      "variant": "fixed",
+      "description": "Build checklist: the gradle.properties keys for configuration cache, build cache and parallel, plus 'Task inputs = stable', each with a one-line reason.",
+      "steps": [
+        {
+          "launch": true
+        },
+        {
+          "waitMs": 1500
+        },
+        {
+          "tapText": "Show build checklist"
+        },
+        {
+          "waitMs": 5000
+        }
+      ]
+    }
+  },
+  "snippets": {
+    "code-wallclock-valuesource": {
+      "description": "The break: a ValueSource that returns the current time. Gradle evaluates it on every build, so any task that takes it as input is never up-to-date.",
+      "file": "app/build.gradle.kts",
+      "startLine": 62,
+      "endLine": 67,
+      "highlight": [
+        65
+      ]
+    },
+    "code-stamp-input-per-flavor": {
+      "description": "Where the flavors differ. The broken flavor feeds the clock into the stamp. The fixed flavor feeds versionName, which only changes when you bump the version.",
+      "file": "app/build.gradle.kts",
+      "startLine": 71,
+      "endLine": 76,
+      "highlight": [
+        72,
+        75
+      ]
+    },
+    "code-cacheable-task": {
+      "description": "The generator task declares its input and output and opts into the build cache with @CacheableTask, which is what makes UP-TO-DATE and FROM-CACHE possible.",
+      "file": "app/build.gradle.kts",
+      "startLine": 40,
+      "endLine": 46,
+      "highlight": [
+        40,
+        42,
+        45
+      ]
+    },
+    "code-wire-generated-source": {
+      "description": "Registering the task lazily and handing its output directory to AGP with addGeneratedSourceDirectory, so Kotlin compile depends on it without manual dependsOn.",
+      "file": "app/build.gradle.kts",
+      "startLine": 77,
+      "endLine": 86,
+      "highlight": [
+        78,
+        83
+      ]
+    },
+    "code-gradle-properties": {
+      "description": "Build-wide switches: configuration cache, build cache and parallel execution in gradle.properties.",
+      "file": "gradle.properties",
+      "startLine": 1,
+      "endLine": 5,
+      "highlight": [
+        2,
+        3,
+        4
+      ]
+    }
+  },
+  "notReproducible": [
+    "No build times are measured or shown. [X] and [Y] must come from real runs of scripts/profile-builds.sh (or gradle --profile) on the owner's Mac, with the hardware stated. CHECK.",
+    "This project is small, so its builds take seconds, not minutes. It shows the mechanisms (tasks rerunning, cache hits and misses, configuration cache reuse) honestly, but not a minutes-long build.",
+    "The task outcomes shown in the app (5 executed / 74 up-to-date / FROM-CACHE) are text from real runs of this project, baked into the flavor source. The app cannot inspect Gradle at runtime. Re-verify them if the build changes. CHECK.",
+    "The build-wide settings (configuration cache, build cache, parallel) apply to the whole project and cannot differ per flavor. The before/after for those comes from command-line flags in scripts/profile-builds.sh, not from the two APKs.",
+    "Observed nuance, not a primary-source claim: providers.provider { Instant.now() } was frozen when the configuration cache entry was stored, so tasks went UP-TO-DATE with a stale stamp. If the script mentions it, verify against docs.gradle.org first. CHECK."
+  ]
+}
