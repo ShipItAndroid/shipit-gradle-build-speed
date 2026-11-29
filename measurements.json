@@ -1,0 +1,35 @@
+{
+  "machine": "Apple M5 Pro",
+  "measuredAt": "2026-11-28 22:49",
+  "method": "./gradlew assemble<Flavor>Debug, warm daemon, median of 3 runs each; 'clean' runs use the local build cache",
+  "results": {
+    "broken": {
+      "noEditRebuildSeconds": [
+        1.47,
+        1.3,
+        1.18
+      ],
+      "cleanBuildWithCacheSeconds": [
+        1.5,
+        1.47,
+        1.29
+      ],
+      "noEditMedian": 1.3,
+      "cleanMedian": 1.47
+    },
+    "fixed": {
+      "noEditRebuildSeconds": [
+        0.67,
+        0.66,
+        0.65
+      ],
+      "cleanBuildWithCacheSeconds": [
+        1.17,
+        1.15,
+        1.17
+      ],
+      "noEditMedian": 0.66,
+      "cleanMedian": 1.17
+    }
+  }
+}
